@@ -1,0 +1,1 @@
+{"seed": 0, "image_size": 256, "gan_steps": 300, "gan_snapshots": [], "gan_save_every": 100, "gan_lr": 0.0002, "gan_lambda_cycle": 10.0, "gan_lambda_identity": 5.0, "gan_blocks": 6, "gan_pool": 50}

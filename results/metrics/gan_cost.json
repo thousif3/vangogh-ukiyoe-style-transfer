@@ -1,0 +1,12 @@
+{
+  "vangogh": {
+    "seconds_per_image": 0.024394836276769638,
+    "peak_mem_gb": 0.769508352,
+    "train_seconds": 23139.951189994812
+  },
+  "ukiyoe": {
+    "seconds_per_image": 0.024452395737171173,
+    "peak_mem_gb": 0.769508352,
+    "train_seconds": 22744.25848722458
+  }
+}

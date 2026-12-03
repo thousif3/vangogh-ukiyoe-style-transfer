@@ -1,0 +1,49 @@
+style,method,criterion,photo,S1_gram,S2_probe,C1_content,C2_edges,H1_uniformity,H2_hf
+vangogh,gan,lowest content C1,2014-12-08 10:31:27.jpg,0.581,1.0,0.405,0.935,0.695,0.036
+vangogh,gan,lowest content C1,2014-10-21 10:39:13.jpg,0.53,1.0,0.405,0.977,0.481,0.022
+vangogh,gan,lowest content C1,2014-09-21 11:13:34.jpg,0.289,1.0,0.418,0.962,0.575,0.077
+vangogh,gan,lowest content C1,2014-08-31 19:51:31.jpg,0.398,1.0,0.435,0.971,0.476,0.032
+vangogh,gan,highest fine-detail H2,2014-12-28 15:57:06.jpg,0.416,1.0,0.674,0.961,0.42,0.125
+vangogh,gan,highest fine-detail H2,2015-04-28 23:07:47.jpg,0.514,0.999,0.689,0.964,0.51,0.119
+vangogh,gan,highest fine-detail H2,2014-09-16 03:14:52.jpg,0.249,0.999,0.618,0.861,0.592,0.117
+vangogh,gan,highest fine-detail H2,2015-04-03 17:56:28.jpg,0.193,1.0,0.628,0.971,0.626,0.116
+vangogh,gan,lowest painting prob S2,2014-10-28 08:30:12.jpg,0.425,0.962,0.781,0.98,0.75,0.031
+vangogh,gan,lowest painting prob S2,2015-04-28 10:20:30.jpg,0.365,0.964,0.693,0.979,0.673,0.004
+vangogh,gan,lowest painting prob S2,2015-04-13 05:42:20.jpg,0.309,0.986,0.715,0.829,0.667,0.051
+vangogh,gan,lowest painting prob S2,2014-12-15 12:33:48.jpg,0.4,0.989,0.59,0.989,0.57,0.023
+vangogh,sdedit,lowest content C1,2015-04-29 16:19:50.jpg,0.531,0.619,0.217,0.855,0.588,0.027
+vangogh,sdedit,lowest content C1,2015-04-03 17:56:28.jpg,0.726,1.0,0.219,0.797,0.579,0.042
+vangogh,sdedit,lowest content C1,2014-10-09 01:58:08.jpg,0.542,1.0,0.226,0.665,0.593,0.035
+vangogh,sdedit,lowest content C1,2015-04-23 22:17:35.jpg,0.48,0.999,0.227,0.931,0.616,0.031
+vangogh,sdedit,highest fine-detail H2,2014-08-24 18:28:05.jpg,0.349,1.0,0.273,0.769,0.624,0.078
+vangogh,sdedit,highest fine-detail H2,2014-09-25 15:34:04.jpg,0.375,1.0,0.256,0.69,0.653,0.057
+vangogh,sdedit,highest fine-detail H2,2014-09-21 11:13:34.jpg,0.615,1.0,0.33,0.835,0.692,0.053
+vangogh,sdedit,highest fine-detail H2,2014-12-28 15:57:06.jpg,1.215,1.0,0.241,0.642,0.435,0.05
+vangogh,sdedit,lowest painting prob S2,2014-09-30 01:04:15.jpg,0.866,0.008,0.636,0.984,0.685,0.006
+vangogh,sdedit,lowest painting prob S2,2014-09-25 03:16:55.jpg,0.596,0.01,0.508,0.961,0.935,0.017
+vangogh,sdedit,lowest painting prob S2,2014-08-16 12:12:10.jpg,0.773,0.056,0.374,0.899,0.665,0.01
+vangogh,sdedit,lowest painting prob S2,2015-04-03 07:24:50.jpg,0.728,0.057,0.397,0.951,0.763,0.001
+ukiyoe,gan,lowest content C1,2014-12-19 18:44:36.jpg,0.603,0.967,0.363,0.991,0.625,0.054
+ukiyoe,gan,lowest content C1,2014-08-31 19:51:31.jpg,0.364,1.0,0.412,0.918,0.531,0.043
+ukiyoe,gan,lowest content C1,2014-10-21 10:39:13.jpg,0.554,0.987,0.424,0.978,0.56,0.031
+ukiyoe,gan,lowest content C1,2015-04-16 16:06:04.jpg,0.375,1.0,0.425,0.916,0.721,0.032
+ukiyoe,gan,highest fine-detail H2,2015-04-15 00:30:59.jpg,0.612,0.897,0.495,0.987,0.429,0.131
+ukiyoe,gan,highest fine-detail H2,2014-09-16 03:14:52.jpg,1.347,0.989,0.528,0.902,0.6,0.125
+ukiyoe,gan,highest fine-detail H2,2014-12-08 10:31:27.jpg,0.66,0.787,0.44,0.991,0.634,0.107
+ukiyoe,gan,highest fine-detail H2,2014-09-25 15:34:04.jpg,0.444,0.971,0.627,0.928,0.536,0.103
+ukiyoe,gan,lowest painting prob S2,2015-04-28 10:20:30.jpg,0.478,0.183,0.694,0.977,0.714,0.003
+ukiyoe,gan,lowest painting prob S2,2014-08-24 18:28:05.jpg,0.472,0.616,0.53,0.957,0.742,0.071
+ukiyoe,gan,lowest painting prob S2,2014-08-23 22:47:17.jpg,0.417,0.696,0.803,0.995,0.618,0.029
+ukiyoe,gan,lowest painting prob S2,2014-09-30 01:04:15.jpg,0.451,0.729,0.773,0.995,0.754,0.048
+ukiyoe,sdedit,lowest content C1,2014-09-25 15:34:04.jpg,0.429,1.0,0.178,0.614,0.621,0.108
+ukiyoe,sdedit,lowest content C1,2014-09-16 03:14:52.jpg,0.429,1.0,0.195,0.447,0.48,0.063
+ukiyoe,sdedit,lowest content C1,2014-08-31 07:26:58.jpg,0.417,1.0,0.215,0.779,0.464,0.061
+ukiyoe,sdedit,lowest content C1,2014-10-09 01:58:08.jpg,0.422,1.0,0.22,0.595,0.453,0.036
+ukiyoe,sdedit,highest fine-detail H2,2014-09-25 15:34:04.jpg,0.429,1.0,0.178,0.614,0.621,0.108
+ukiyoe,sdedit,highest fine-detail H2,2014-08-24 18:28:05.jpg,0.533,0.994,0.273,0.778,0.662,0.085
+ukiyoe,sdedit,highest fine-detail H2,2014-12-28 15:57:06.jpg,0.666,1.0,0.241,0.586,0.496,0.08
+ukiyoe,sdedit,highest fine-detail H2,2015-04-23 22:17:35.jpg,0.433,0.976,0.241,0.92,0.802,0.072
+ukiyoe,sdedit,lowest painting prob S2,2014-08-12 10:56:59.jpg,0.658,0.0,0.37,0.897,0.81,0.003
+ukiyoe,sdedit,lowest painting prob S2,2014-12-11 07:39:38.jpg,0.852,0.002,0.399,0.678,0.824,0.033
+ukiyoe,sdedit,lowest painting prob S2,2014-08-24 16:41:27.jpg,0.753,0.003,0.492,0.909,0.873,0.02
+ukiyoe,sdedit,lowest painting prob S2,2015-04-19 23:42:47.jpg,1.432,0.012,0.429,0.828,0.649,0.049

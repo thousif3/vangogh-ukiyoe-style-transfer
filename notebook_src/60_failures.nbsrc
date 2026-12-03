@@ -1,0 +1,61 @@
+#@@ md
+## 9. Qualitative comparison and failure cases
+
+Numbers cannot show everything, so here are the pictures. The next figure shows the **first six test photos in the fixed list** (not hand-picked, so it cannot be cherry-picked) for each style: the photo, the final GAN output, and the diffusion output at strengths 0.4, 0.6 and 0.8. Look for three things: does it look like the target style (style quality), is it still the same scene (content preservation), and does it look like one painting rather than a patchwork (coherence).
+
+#@@ code
+def show_grid(style, names, cols, fname):
+    fig, axes = plt.subplots(len(names), len(cols), figsize=(2.1 * len(cols), 2.1 * len(names)))
+    for r, nm in enumerate(names):
+        stem = Path(nm).stem
+        for c, (title, folder) in enumerate(cols):
+            ax = axes[r, c]
+            p = folder if folder is None else (Path(folder) / f"{stem}.png")
+            img = load_rgb(ROOT / "data" / "vangogh2photo" / "testB" / nm) if folder is None else (load_rgb(p) if p.exists() else None)
+            if img is not None:
+                ax.imshow(img.permute(1, 2, 0))
+            ax.axis("off")
+            if r == 0:
+                ax.set_title(title, fontsize=8)
+    plt.tight_layout(); plt.savefig(RES / "figures" / fname, dpi=130); plt.show()
+
+strengths_shown = [s for s in (0.4, 0.6, 0.8) if s in CFG["strengths"]] or CFG["strengths"]
+QUAL_NAMES = TEST_NAMES[:6]
+for style in CFG["styles"]:
+    cols = [("photo", None), ("GAN final", GAN_OUT / style / "final")] + \
+           [(f"SDEdit {s:g}", OUT / "sdedit" / style / f"s{round(s*100):02d}_seed0_g{CFG['sd_guidance']:g}") for s in strengths_shown]
+    show_grid(style, QUAL_NAMES, cols, f"qualitative_{style}.png")
+
+#@@ md
+**Failure cases, chosen by a rule fixed in advance** (see `PROTOCOL.md`): for each method and style, the four test photos with the lowest content score C1, the four with the highest fine-detail energy H2, and the four with the lowest painting probability S2. For the diffusion method the comparison setting is strength 0.6 (the middle of the sweep). The figure and table below only *select and show* the cases; grouping them by visible pattern and proposing causes is done in the report and is labelled as hypotheses, because no experiment here isolates a cause.
+
+#@@ code
+fail_rows, FAIL = [], {}
+for style in CFG["styles"]:
+    for method, variant, folder in (("gan", "final", GAN_OUT / style / "final"),
+                                    ("sdedit", f"s{round(0.6*100):02d}_seed0_g{CFG['sd_guidance']:g}" if 0.6 in CFG["strengths"] else None, None)):
+        d = ALL[(ALL["style"] == style) & (ALL.method == method)]
+        d = d[d.variant == variant] if method == "sdedit" and variant else d[d.variant == "final"] if method == "gan" else d
+        if method == "sdedit":
+            folder = OUT / "sdedit" / style / (variant or d.variant.iloc[0])
+        for crit, col, asc in (("lowest content C1", "C1_content", True), ("highest fine-detail H2", "H2_hf", False), ("lowest painting prob S2", "S2_probe", True)):
+            top = d.sort_values(col, ascending=asc).head(4)
+            FAIL[(style, method, crit)] = (list(top.photo), folder)
+            for _, r in top.iterrows():
+                fail_rows.append(dict(style=style, method=method, criterion=crit, photo=r.photo, **{c: round(float(r[c]), 3) for c in PRIMARY}))
+FAILDF = pd.DataFrame(fail_rows); (RES / "failures").mkdir(exist_ok=True); FAILDF.to_csv(RES / "failures" / "failure_cases.csv", index=False)
+for style in CFG["styles"]:
+    fig, axes = plt.subplots(6, 8, figsize=(14, 10.5))
+    for r, (method, crit) in enumerate([(m, c) for m in ("gan", "sdedit") for c in ("lowest content C1", "highest fine-detail H2", "lowest painting prob S2")]):
+        names, folder = FAIL[(style, method, crit)]
+        for k, nm in enumerate(names):
+            stem = Path(nm).stem
+            axes[r, 2 * k].imshow(load_rgb(ROOT / "data" / "vangogh2photo" / "testB" / nm).permute(1, 2, 0))
+            p = Path(folder) / f"{stem}.png"
+            if p.exists():
+                axes[r, 2 * k + 1].imshow(load_rgb(p).permute(1, 2, 0))
+            axes[r, 2 * k].set_title(f"{method}: {crit}" if k == 0 else "", fontsize=7, loc="left")
+    for ax in axes.ravel():
+        ax.axis("off")
+    plt.tight_layout(); plt.savefig(RES / "figures" / f"failures_{style}.png", dpi=110); plt.show()
+print(FAILDF.groupby(["style", "method", "criterion"])[PRIMARY].mean().round(3).to_string())

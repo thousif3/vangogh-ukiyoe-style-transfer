@@ -1,0 +1,18 @@
+# Python packages for final_project (PyTorch itself is installed separately, see README / scripts/env_setup.sh)
+# Tested versions are recorded in results/env_freeze.txt after setup.
+numpy
+pillow
+scipy
+scikit-image
+matplotlib
+pandas
+tqdm
+safetensors
+huggingface_hub
+transformers
+diffusers
+accelerate
+nbformat
+nbconvert
+ipykernel
+jupyter_client

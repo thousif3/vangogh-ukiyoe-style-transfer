@@ -1,0 +1,206 @@
+#@@ md
+## 8. Evaluation
+
+**Plan (fixed in `PROTOCOL.md`).** Stylise the same 64 test photos with the GAN (final model and four earlier snapshots) and with SDEdit (6 strengths), score every output with the metrics of section 6, and answer four questions: (1) how do the two methods compare on style, content and coherence? (2) does the diffusion trade-off curve beat the GAN *at equal content preservation*? (3) was the GAN trained long enough (snapshots)? (4) how big are the effects of the random seed, the neutral-prompt control and the guidance value?
+
+First, the GAN outputs. The cell loads each saved generator and translates the 64 test photos (one at a time, the way a user would use it). The outputs are saved as 8-bit PNG files, exactly like the diffusion outputs, so that both methods are scored on identical kinds of files. It also times the final generator, which is the GAN's inference cost.
+
+#@@ code
+from src.cyclegan import load_generator, translate
+from PIL import Image
+GAN_OUT = OUT / "gan"
+snap_tags = [f"step{s}" for s in CFG["gan_snapshots"]] + ["final"]
+
+def save_png(t, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray((t.permute(1, 2, 0).numpy() * 255 + 0.5).astype(np.uint8)).save(path)
+
+gan_cost = {}
+for style in CFG["styles"]:
+    for tag in snap_tags:
+        f = CKPT / f"gan_{style}" / (f"G_p2a_{tag}.pt" if tag != "final" else "G_p2a_final.pt")
+        if not f.exists():
+            print("missing snapshot", f.name); continue
+        folder = GAN_OUT / style / tag
+        if len(list(folder.glob("*.png"))) == len(TEST_NAMES):
+            continue
+        G = load_generator(f, CFG["gan_blocks"], DEVICE)
+        for im, nm in zip(test_photos, TEST_NAMES):
+            save_png(translate(G, im[None], DEVICE)[0], folder / (Path(nm).stem + ".png"))
+        if tag == "final":                                   # inference cost of the final generator
+            torch.cuda.reset_peak_memory_stats(); torch.cuda.synchronize(); t0 = time.time()
+            for im in test_photos:
+                translate(G, im[None], DEVICE)
+            torch.cuda.synchronize()
+            gan_cost[style] = dict(seconds_per_image=(time.time() - t0) / len(test_photos),
+                                   peak_mem_gb=torch.cuda.max_memory_allocated() / 1e9,
+                                   train_seconds=read_json(CKPT / f"gan_{style}" / "done.json")["train_seconds"])
+        del G
+if gan_cost:
+    write_json(RES / "metrics" / "gan_cost.json", gan_cost)
+print(read_json(RES / "metrics" / "gan_cost.json"))
+
+#@@ md
+Scoring everything. For every group of outputs (a GAN snapshot, or a diffusion setting: strength, seed, guidance) the cell scores all photos and stores one row per image in a table. The table also contains the *real* paintings and *real* photos, which serve as calibration. KID (a distribution-level secondary metric) is computed per group when the group has at least 60 images.
+
+#@@ code
+import re
+def load_dir(folder, names):
+    return torch.stack([load_rgb(Path(folder) / (Path(n).stem + ".png")) for n in names])
+
+frames, kids = [], {}
+def add(method, style, variant, folder, n=None, **meta):
+    names = TEST_NAMES[:n] if n else TEST_NAMES
+    x = load_dir(folder, names)
+    df = pd.DataFrame(EV.score(style, x, test_photos[: len(names)]))
+    df.insert(0, "photo", names)
+    for k, v in dict(method=method, style=style, variant=variant, **meta).items():
+        df[k] = v
+    frames.append(df)
+    if len(names) >= 60:
+        kids[f"{method}|{style}|{variant}"] = EV.kid(style, x)
+
+for style in CFG["styles"]:
+    for tag in snap_tags:
+        if (GAN_OUT / style / tag).exists():
+            add("gan", style, tag, GAN_OUT / style / tag, step=(CFG["gan_steps"] if tag == "final" else int(tag[4:])))
+    for d in sorted((OUT / "sdedit" / style).glob("s*_seed*_g*")):
+        m = re.match(r"s(\d+)_seed(\d+)_g([\d.]+)", d.name)
+        n = len(list(d.glob("*.png")))
+        add("sdedit", style, d.name, d, n=n, strength=int(m[1]) / 100, seed=int(m[2]), guidance=float(m[3]))
+    for d in sorted((OUT / "sdedit" / "neutral").glob("s*_seed*_g*")):
+        m = re.match(r"s(\d+)_seed(\d+)_g([\d.]+)", d.name)
+        add("neutral", style, d.name, d, n=len(list(d.glob("*.png"))), strength=int(m[1]) / 100, seed=int(m[2]), guidance=float(m[3]))
+    for what, key in (("paintings", "real_painting"), ("photos", "real_photo")):
+        sc = EV.score(style, REAL[style][what])
+        frames.append(pd.DataFrame(sc).assign(photo=[f"real{i}" for i in range(len(REAL[style][what]))], method=key, style=style, variant=what))
+ALL = pd.concat(frames, ignore_index=True)
+ALL.to_csv(RES / "metrics" / "per_image.csv", index=False)
+write_json(RES / "metrics" / "kid.json", kids)
+print(len(ALL), "scored images;", ALL.groupby("method").size().to_dict())
+
+#@@ md
+The summary table: mean of every primary metric per group, with the standard error of the mean over photos (the spread of the average, `std / sqrt(n)`). Arrows tell which direction is better: S1 lower, S2 higher, C1 and C2 higher, H1 lower (more uniform), H2 interpreted against the real-painting row. Seed 0 on all 64 photos is the main run.
+
+#@@ code
+PRIMARY = ["S1_gram", "S2_probe", "C1_content", "C2_edges", "H1_uniformity", "H2_hf"]
+def summarize(df):
+    g = df.groupby(["method", "style", "variant"])
+    mean = g[PRIMARY].mean(); se = g[PRIMARY].sem()
+    out = mean.add_suffix("_mean").join(se.add_suffix("_se")).join(g.size().rename("n"))
+    return out.round(4)
+SUMMARY = summarize(ALL)
+SUMMARY.to_csv(RES / "metrics" / "summary.csv")
+main = SUMMARY.loc[[i for i in SUMMARY.index if i[0] in ("gan", "real_painting", "real_photo") and i[2] in ("final", "paintings", "photos")
+                    or (i[0] == "sdedit" and i[2].endswith("seed0_g7.5"))]]
+print(main[[c for c in main.columns if c.endswith("_mean")] + ["n"]].to_string())
+
+#@@ md
+**The central figure: the trade-off.** Each panel plots how much of the photo is kept (C1, right is better) against how painting-like the result is (left panels: S1 Gram distance, lower is better; right panels: S2 probe probability, higher is better). The orange curve is the diffusion method as strength goes from 0.3 (stays close to the photo) to 0.8 (repaints more). The blue dot is the final GAN, the small blue dots earlier GAN snapshots, the grey square the neutral-prompt control, and the dashed green line what *real* paintings score. A method is better if it is closer to the top right for S2 (or bottom right for S1).
+
+#@@ code
+C_GAN, C_SD, C_NEU, C_REAL = "#2a6fbb", "#d9622b", "#7f7f7f", "#2e8b57"
+def agg(df, by):
+    return df.groupby(by)[PRIMARY].agg(["mean", "sem"])
+fig, axes = plt.subplots(2, 2, figsize=(10, 7.2))
+for r, style in enumerate(CFG["styles"]):
+    d = ALL[ALL["style"] == style]
+    sd0 = d[(d.method == "sdedit") & (d.seed == 0) & (d.guidance == CFG["sd_guidance"])].groupby("strength")
+    gan_final = d[(d.method == "gan") & (d.variant == "final")]
+    gan_snap = d[(d.method == "gan") & (d.variant != "final")].groupby("variant")
+    neu = d[d.method == "neutral"]; real = d[d.method == "real_painting"]
+    for c, (ycol, ylab) in enumerate([("S1_gram", "style distance S1 (lower = more like real paintings)"),
+                                       ("S2_probe", "painting probability S2 (higher = more painting-like)")]):
+        ax = axes[r, c]
+        ax.errorbar(sd0["C1_content"].mean(), sd0[ycol].mean(), xerr=sd0["C1_content"].sem(), yerr=sd0[ycol].sem(), color=C_SD, marker="o", label="SDEdit (strength 0.3 to 0.8)")
+        for s, xv, yv in zip(sd0["C1_content"].mean().index, sd0["C1_content"].mean(), sd0[ycol].mean()):
+            ax.annotate(f"{s:g}", (xv, yv), textcoords="offset points", xytext=(4, 4), fontsize=7, color=C_SD)
+        ax.scatter(gan_snap["C1_content"].mean(), gan_snap[ycol].mean(), s=14, color=C_GAN, alpha=0.45, label="GAN snapshots")
+        ax.errorbar(gan_final["C1_content"].mean(), gan_final[ycol].mean(), xerr=gan_final["C1_content"].sem(), yerr=gan_final[ycol].sem(), color=C_GAN, marker="D", ms=8, label="GAN final")
+        if len(neu):
+            ax.scatter(neu["C1_content"].mean(), neu[ycol].mean(), marker="s", color=C_NEU, s=40, label="neutral prompt (control)")
+        ax.axhline(real[ycol].mean(), color=C_REAL, ls="--", lw=1, label="real paintings")
+        ax.set_xlabel("content kept C1 (higher = more of the photo)"); ax.set_ylabel(ylab, fontsize=8); ax.set_title(f"{style}", fontsize=10)
+axes[0, 0].legend(fontsize=7)
+plt.tight_layout(); plt.savefig(RES / "figures" / "tradeoff_style_vs_content.png", dpi=140); plt.show()
+
+#@@ md
+**The equal-content comparison, exactly as declared in advance.** For each photo, pick the diffusion strength whose content score C1 is closest to the GAN's C1 on that same photo (only if within 0.05). Then compare style scores of the two methods on the same photos. The difference `SDEdit - GAN` is averaged over photos and a 95 percent confidence interval is computed by the bootstrap (resample the photos with replacement 10,000 times and look at the middle 95 percent of the averages). If the interval excludes 0, the difference is unlikely to be due to which photos happened to be in the sample.
+
+#@@ code
+rng = np.random.default_rng(0)
+def paired_bootstrap(diff, n_boot=10000):
+    idx = rng.integers(0, len(diff), (n_boot, len(diff)))
+    means = diff[idx].mean(1)
+    return float(diff.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+EQ, matched = {}, {}
+for style in CFG["styles"]:
+    d = ALL[ALL["style"] == style]
+    gan = d[(d.method == "gan") & (d.variant == "final")].set_index("photo")
+    sd = d[(d.method == "sdedit") & (d.seed == 0) & (d.guidance == CFG["sd_guidance"])]
+    rows = []
+    for ph in gan.index:
+        cand = sd[sd.photo == ph].copy()
+        cand["gap"] = (cand["C1_content"] - gan.loc[ph, "C1_content"]).abs()
+        best = cand.loc[cand["gap"].idxmin()]
+        if best["gap"] <= 0.05:
+            rows.append(dict(photo=ph, strength=best["strength"], C1_gan=gan.loc[ph, "C1_content"], C1_sd=best["C1_content"],
+                             S1_gan=gan.loc[ph, "S1_gram"], S1_sd=best["S1_gram"], S2_gan=gan.loc[ph, "S2_probe"], S2_sd=best["S2_probe"],
+                             H1_gan=gan.loc[ph, "H1_uniformity"], H1_sd=best["H1_uniformity"], H2_gan=gan.loc[ph, "H2_hf"], H2_sd=best["H2_hf"]))
+    m = pd.DataFrame(rows); matched[style] = m
+    EQ[style] = dict(n_used=len(m), n_excluded=len(gan) - len(m), median_matched_strength=float(m.strength.median()) if len(m) else None)
+    for met in ("S1", "S2", "H1", "H2"):
+        if len(m) > 1:
+            mean, lo, hi = paired_bootstrap((m[f"{met}_sd"] - m[f"{met}_gan"]).to_numpy())
+            EQ[style][f"{met}_diff_sd_minus_gan"] = dict(mean=mean, ci95=[lo, hi])
+    print(style, json.dumps(EQ[style], indent=1))
+write_json(RES / "metrics" / "equal_content.json", EQ)
+for s, m in matched.items():
+    m.to_csv(RES / "metrics" / f"equal_content_pairs_{s}.csv", index=False)
+
+#@@ md
+Was the GAN trained long enough? The curves show the average style score S2, style distance S1 and content score C1 of the GAN outputs at each saved snapshot. If the lines are still moving at the last snapshot the GAN is under-trained and its numbers should be read as a lower bound. The dashed line shows the diffusion method at strength 0.6 for reference.
+
+#@@ code
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.3))
+for style, ls in zip(CFG["styles"], ["-", "--"]):
+    g = ALL[(ALL["style"] == style) & (ALL.method == "gan")].groupby("step")
+    s6 = ALL[(ALL["style"] == style) & (ALL.method == "sdedit") & (ALL.variant == "s60_seed0_g7.5")] if not QUICK_RUN else ALL[(ALL["style"] == style) & (ALL.method == "sdedit")]
+    for ax, col, t in zip(axes, ["S1_gram", "S2_probe", "C1_content"], ["S1 Gram distance (lower better)", "S2 painting probability (higher better)", "C1 content kept (higher better)"]):
+        ax.errorbar(g[col].mean().index, g[col].mean(), yerr=g[col].sem(), color=C_GAN, ls=ls, marker="o", label=f"GAN {style}")
+        ax.axhline(s6[col].mean(), color=C_SD, ls=ls, lw=1, label=f"SDEdit 0.6, {style}")
+        ax.set_title(t, fontsize=9); ax.set_xlabel("GAN training step")
+axes[0].legend(fontsize=7)
+plt.tight_layout(); plt.savefig(RES / "figures" / "gan_training_length.png", dpi=140); plt.show()
+
+#@@ md
+Coherence. H1 (do the four quarters share one style? lower = more uniform) and H2 (fraction of fine-detail energy) are shown for the GAN, for SDEdit at three strengths, and for the real paintings and real photos. These are proxies and must be read relative to the real rows, for example: "GAN outputs have more fine-detail energy than real paintings of this style, which fits visible noise or checkerboard texture".
+
+#@@ code
+rows = []
+for style in CFG["styles"]:
+    d = ALL[ALL["style"] == style]
+    pick = {"real paintings": d[d.method == "real_painting"], "real photos": d[d.method == "real_photo"], "GAN final": d[(d.method == "gan") & (d.variant == "final")]}
+    for s in CFG["strengths"][::2] if not QUICK_RUN else CFG["strengths"]:
+        pick[f"SDEdit {s:g}"] = d[(d.method == "sdedit") & (d.seed == 0) & (d.guidance == CFG["sd_guidance"]) & (d.strength == s)]
+    for name, df in pick.items():
+        rows.append(dict(style=style, group=name, H1_uniformity=df.H1_uniformity.mean(), H2_hf=df.H2_hf.mean(), n=len(df)))
+COH = pd.DataFrame(rows).round(4)
+COH.to_csv(RES / "metrics" / "coherence_table.csv", index=False)
+print(COH.to_string(index=False))
+
+#@@ md
+Seed, prompt and guidance controls. (a) *Seed*: the same photos with seeds 1 and 2, to see how much of any difference is just the random noise. (b) *Neutral prompt*: no style words at all, at strength 0.6. (c) *Guidance*: 3 and 12 instead of 7.5 at strength 0.6. Seeds and guidance runs use the first 16 photos only, so they are compared with seed 0 on the same 16 photos.
+
+#@@ code
+n16 = CFG["sd_seed_subset"]; first = set(TEST_NAMES[:n16])
+mid = 0.6 if 0.6 in CFG["strengths"] else CFG["strengths"][len(CFG["strengths"]) // 2]
+sub = ALL[(ALL.method == "sdedit") & ALL.photo.isin(first)]
+seed_tab = sub[(sub.guidance == CFG["sd_guidance"])].groupby(["style", "strength", "seed"])[["S1_gram", "S2_probe", "C1_content"]].mean()
+seed_spread = seed_tab.groupby(["style", "strength"]).std().add_suffix("_sd_over_seeds").round(4)
+seed_spread.to_csv(RES / "metrics" / "seed_spread.csv"); print(seed_spread.to_string())
+ctrl = ALL[(ALL.strength == mid) & ((ALL.method == "neutral") | ((ALL.method == "sdedit") & (ALL.seed == 0)))].copy()
+ctrl["what"] = np.where(ctrl.method == "neutral", "neutral prompt", "style prompt, guidance " + ctrl.guidance.astype(str))
+ctrl_tab = ctrl[ctrl.photo.isin(first)].groupby(["style", "what"])[PRIMARY].mean().round(4)
+ctrl_tab.to_csv(RES / "metrics" / "controls_prompt_guidance.csv"); print(ctrl_tab.to_string())

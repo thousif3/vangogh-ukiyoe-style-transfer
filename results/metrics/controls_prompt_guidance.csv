@@ -1,0 +1,9 @@
+style,what,S1_gram,S2_probe,C1_content,C2_edges,H1_uniformity,H2_hf
+ukiyoe,neutral prompt,0.7567,0.0125,0.4671,0.8354,0.8038,0.0114
+ukiyoe,"style prompt, guidance 12.0",0.5511,0.8186,0.2961,0.7421,0.7019,0.0309
+ukiyoe,"style prompt, guidance 3.0",0.6272,0.4767,0.3884,0.8039,0.7612,0.0185
+ukiyoe,"style prompt, guidance 7.5",0.5781,0.6798,0.3286,0.765,0.7291,0.025
+vangogh,neutral prompt,0.815,0.0683,0.4671,0.8354,0.8038,0.0114
+vangogh,"style prompt, guidance 12.0",0.6929,0.8911,0.2878,0.753,0.6469,0.0191
+vangogh,"style prompt, guidance 3.0",0.6315,0.3682,0.3931,0.8172,0.7339,0.0133
+vangogh,"style prompt, guidance 7.5",0.6148,0.7688,0.3224,0.7821,0.6753,0.0161

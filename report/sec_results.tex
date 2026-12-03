@@ -1,0 +1,84 @@
+\section{Results}
+\textbf{Reading the numbers.} Table~\ref{tab:main} gives the mean of each metric over the \val{cfg.n-test} test photographs. The rows ``real paintings'' and ``real photos'' are anchors. A metric is read against them, because none of these numbers is good or bad on its own.
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\input{generated/table_main.tex}
+\caption{Mean over the test photographs (n = \val{gan.final.vangogh.n}; real rows use the held-out reference images). S1 Gram distance and H1 uniformity: lower is closer or more uniform; S2, C1, C2: higher is more painting-like or more content kept; H2 is read against the real rows. Standard errors are in \texttt{results/metrics/summary.csv}.}
+\label{tab:main}
+\end{table}
+
+\textbf{SDEdit traces a trade-off curve; the GAN is one point.} As the strength rises from 0.3 to 0.8, SDEdit keeps less of the photo (C1 falls from \sm{30}{vangogh}{C1-content} to \sm{80}{vangogh}{C1-content} for Van Gogh) and looks more like a painting (S2 rises from \sm{30}{vangogh}{S2-probe} to \sm{80}{vangogh}{S2-probe}; Figure~\ref{fig:tradeoff}). The final CycleGAN has C1 \gm{vangogh}{C1-content} and S2 \gm{vangogh}{S2-probe}. Its S1 is \gm{vangogh}{S1-gram}, lower than SDEdit at every strength (the best SDEdit value is \sm{80}{vangogh}{S1-gram}) and even lower than real Van Gogh paintings (\val{calib.vangogh.real-paintings.S1-gram}). That is possible because S1 is the distance to the \emph{average} Gram matrix of the paintings: it rewards output close to the average style, not output that is more authentic, and it can reward low diversity. Ukiyo-e has the same ordering: GAN S1 \gm{ukiyoe}{S1-gram} and S2 \gm{ukiyoe}{S2-probe}, best SDEdit S1 \sm{80}{ukiyoe}{S1-gram}. SDEdit gets near the GAN's painting probability only at strengths 0.7 and 0.8 (Van Gogh \sm{70}{vangogh}{S2-probe} and \sm{80}{vangogh}{S2-probe}). At 0.7 its C1 is \sm{70}{vangogh}{C1-content}, against \gm{vangogh}{C1-content} for the GAN. For Ukiyo-e the painting probability of SDEdit is \sm{70}{ukiyoe}{S2-probe} at 0.7 and \sm{80}{ukiyoe}{S2-probe} at 0.8, against \gm{ukiyoe}{S2-probe} for the GAN; at 0.8 that gap is smaller than the seed noise reported below.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/tradeoff_style_vs_content.png}
+\caption{Style against content for both styles. Orange: SDEdit at strengths 0.3 to 0.8 (bars: standard error over photos). Blue diamond: final CycleGAN; small blue dots: its snapshots. Grey square: SDEdit with a neutral prompt at strength 0.6. Dashed green: real paintings.}
+\label{fig:tradeoff}
+\end{figure}
+
+\textbf{Equal content.} Comparing a curve with a point is only fair at equal content. For every photo I therefore took the SDEdit strength whose C1 is closest to the GAN's (within 0.05; the rule was fixed in advance). Table~\ref{tab:eq} shows the paired differences with bootstrap intervals. At matched content the GAN is closer to the real paintings by S1 and S2 for both styles, and every interval excludes zero. The median matched strength is \val{eq.vangogh.median-strength}, so the GAN is mostly compared with light SDEdit edits. No strength came within the tolerance for \val{eq.vangogh.n-excl} Van Gogh photos and \val{eq.ukiyoe.n-excl} Ukiyo-e photos. I left those out, so the result covers the other photos only.
+
+\begin{table}[t]
+\centering\small
+\input{generated/table_equal_content.tex}
+\caption{Equal-content comparison, SDEdit minus GAN, paired bootstrap with 10,000 resamples. Positive S1 or H1 means SDEdit is farther from real paintings or less uniform; negative S2 means SDEdit looks less like a painting; negative H2 means SDEdit has less fine detail.}
+\label{tab:eq}
+\end{table}
+
+\textbf{Coherence.} Real paintings are more uniform across the image than photos (H1 \val{calib.vangogh.real-paintings.H1-uniformity} against \val{calib.vangogh.real-photos.H1-uniformity}) and carry more fine detail (H2 \val{calib.vangogh.real-paintings.H2-hf} against \val{calib.vangogh.real-photos.H2-hf}). The GAN is close to the paintings on H1 (\gm{vangogh}{H1-uniformity}) and keeps more fine detail than SDEdit (H2 \gm{vangogh}{H2-hf} against \sm{60}{vangogh}{H2-hf} at strength 0.6). SDEdit at low strength is nearly as non-uniform as the photo (H1 \sm{30}{vangogh}{H1-uniformity}) because most of the photo is still there. Both numbers move with strength and say nothing about visible flaws (Section~\ref{sec:fail}). H2 is hard to read in one direction: more detail is closer to real paintings, yet it also marks over-textured failures. Both methods sit below real photos (the GAN \gm{vangogh}{H2-hf}, SDEdit at most \sm{80}{vangogh}{H2-hf}), and a neutral-prompt round trip through the VAE also gives a low value (\val{neutral.s60-seed0-g7.5.vangogh.H2-hf.mean}). So the resize and the VAE decoder may smooth detail in SDEdit, but they cannot explain the GAN's low value; I did not isolate this.
+
+\textbf{Where does the style come from? (control, first \val{cfg.sd-seed-subset} photos).} With a neutral prompt at strength 0.6 the painting probability stays at \ctl{vangogh}{neutral-prompt}{S2-probe}, against \ctl{vangogh}{style-prompt-guidance-7-5}{S2-probe} with the style prompt, so the round trip alone does not produce a painting. The control differs from the style runs in two ways (no style words, and no negative prompt), so it does not separate the style words from the negative prompt. The neutral round trip still loses content (C1 \ctl{vangogh}{neutral-prompt}{C1-content}). Guidance moves the result roughly along the same trade-off. Guidance 3 gives S2 \ctl{vangogh}{style-prompt-guidance-3-0}{S2-probe} and C1 \ctl{vangogh}{style-prompt-guidance-3-0}{C1-content}, and guidance 12 gives S2 \ctl{vangogh}{style-prompt-guidance-12-0}{S2-probe} and C1 \ctl{vangogh}{style-prompt-guidance-12-0}{C1-content}.
+
+\textbf{Seeds and training length.} Over three seeds, the spread of S2 between runs averages \val{seed.vangogh.S2-probe.mean} (largest \val{seed.vangogh.S2-probe.max}) for Van Gogh and \val{seed.ukiyoe.S2-probe.mean} (largest \val{seed.ukiyoe.S2-probe.max}) for Ukiyo-e, so a difference between neighbouring strengths smaller than that is noise. Its S1 already beats SDEdit at strength 0.6 after only 5,000 steps (Van Gogh \snap{5000}{vangogh}{S1-gram}, Ukiyo-e \snap{5000}{ukiyoe}{S1-gram}) and then fluctuates around the same level (Van Gogh \snap{20000}{vangogh}{S1-gram} at 20,000 steps, \snap{40000}{vangogh}{S1-gram} at 40,000, \gm{vangogh}{S1-gram} at the end). The Ukiyo-e painting probe fluctuates between snapshots (\snap{40000}{ukiyoe}{S2-probe} at step 40,000, \gm{ukiyoe}{S2-probe} at the end) with one seed, so a single snapshot can mislead.
+
+\textbf{Secondary, CLIP-based score.} The KID between CLIP image features of the outputs and the real paintings (lower is closer) gives a different picture. At strength 0.6 SDEdit scores \val{kid.sdedit.vangogh.s60-seed0-g7.5} and the GAN \val{kid.gan.vangogh.final} for Van Gogh (Ukiyo-e: \val{kid.sdedit.ukiyoe.s60-seed0-g7.5} and \val{kid.gan.ukiyoe.final}), but there SDEdit keeps much less content (C1 \sm{60}{vangogh}{C1-content} against \gm{vangogh}{C1-content}). At the matched strength of 0.4 the two are close (Van Gogh \val{kid.sdedit.vangogh.s40-seed0-g7.5} against \val{kid.gan.vangogh.final}; Ukiyo-e \val{kid.sdedit.ukiyoe.s40-seed0-g7.5} against \val{kid.gan.ukiyoe.final}), and I have no error bars for KID. So this score mostly reflects the content--style trade-off, and it does not separate the methods at equal content.
+
+
+
+
+\section{Qualitative results and failure cases}\label{sec:fail}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.29\linewidth]{figures/qualitative_vangogh.jpg}\hfill
+\includegraphics[width=0.29\linewidth]{figures/qualitative_ukiyoe.jpg}
+\caption{The first six photos of the fixed test list (not hand-picked) for Van Gogh (left) and Ukiyo-e (right). Columns: photo, final CycleGAN, SDEdit at strengths 0.4, 0.6, 0.8.}
+\label{fig:qual}
+\end{figure}
+
+\textbf{What the pictures show (our reading, not tested).} The GAN keeps the layout of the photo and changes colour and texture. SDEdit at strength 0.4 looks like a lightly painted photo. From 0.6 up it adds motifs typical of the style (swirling skies, dark curved trees and a moon for Van Gogh; flat colour areas, pine trees, Fuji-like peaks and small figures for Ukiyo-e) and at 0.8 it sometimes replaces the scene (Figure~\ref{fig:qual}). To the eye, SDEdit at 0.6 to 0.8 looks more like the named painter than the GAN does, but it invents content. That disagrees with S1 and S2, which favour the GAN at every strength (for Ukiyo-e S2 at strength 0.8 only within seed noise). We cannot say which is right. Two possible reasons, which we did not test: the Gram distance and the probe use VGG texture statistics, the same kind of statistic a GAN discriminator learns to match, so the GAN may be favoured by construction; and the probe is close to its ceiling for the GAN, so it cannot separate good from very good.
+
+\textbf{Failure cases.} They were selected by a rule fixed in advance (the four photos with the lowest C1, the highest H2 and the lowest S2 per method and style; SDEdit at strength 0.6), then grouped by what is visible (Figure~\ref{fig:failures}). The causes are hypotheses; no experiment here isolates them.
+\begin{itemize}
+\item \textbf{GAN, empty or hazy regions.} Where the photo has no structure (fog, calm water, bare sky) the lowest-C1 outputs get an invented colour or texture: a yellow-green cast for Van Gogh, a beige wash with vertical strokes for Ukiyo-e. \emph{Hypothesis:} without edges to follow, the generator fills the area with the style's typical colour.
+\item \textbf{GAN, dense detail.} Forest floors, rock piles and waterfalls (highest H2) turn into noisy, over-textured patches. \emph{Hypothesis:} the generator amplifies fine texture because painted textures in the training set are strong.
+\item \textbf{GAN, dark or framed photos.} Star-trail and night photos and photos with a black border (lowest S2) stay photographic and the border becomes a visible frame. \emph{Hypothesis:} few dark examples in the training paintings.
+\item \textbf{SDEdit, content rewritten.} Rock piles become figures, a waterfall becomes a decorative pattern, mountains become Fuji-like peaks (lowest C1). \emph{Hypothesis:} the prompt pulls the denoiser towards typical scenes of the style once enough noise has erased the photo's structure.
+\item \textbf{SDEdit, over-dense strokes.} Foliage and rocks become busy strokes (highest H2).
+\item \textbf{SDEdit, barely changed.} Bright blue skies, blue-hour city lights and saturated sunsets stay photographic at strength 0.6 (lowest S2). \emph{Hypothesis:} strong colour and light structure survive that much noise.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.35\linewidth]{figures/failures_vangogh.jpg}\hfill
+\includegraphics[width=0.35\linewidth]{figures/failures_ukiyoe.jpg}
+\caption{Failure cases chosen by rule, Van Gogh (left) and Ukiyo-e (right). Each pair is photo and output; rows are GAN lowest C1, highest H2, lowest S2, then SDEdit (strength 0.6) in the same order.}
+\label{fig:failures}
+\end{figure}
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Metrics.} S1 and S2 are VGG-based and the painting probe was trained on the same dataset the GAN learned from; the probe is at its ceiling for the GAN (S2 close to 1). The CLIP-based KID is not an independent check (Stable Diffusion's text encoder is CLIP).
+\item \textbf{Scale and fairness.} One GAN run per style; the seed and control checks use only \val{cfg.sd-seed-subset} photos. SDEdit uses a model pretrained on billions of images, the GAN only the \val{data.vangogh-train} or \val{data.ukiyoe-train} training paintings. Photos are enlarged from $256\times256$ to $512\times512$ for Stable Diffusion, which may cost it detail.
+\item \textbf{Protocol deviation and equal-content rule.} The prompt-selection rule needed a content score no candidate reached, so the code fell back to the painting probe (documented in \texttt{PROTOCOL.md}). The strength grid of the equal-content rule is coarse (step 0.1), and photos without a match are dropped.
+\item \textbf{Ethics.} Both styles belong to public-domain artists and no living artist is named in a prompt. Generated images imitate a style and should be labelled as generated.
+\end{itemize}
+
+\section{Conclusion}
+The verdict by axis, with how strong the evidence is:
+\begin{itemize}
+\item \textbf{Style.} At equal content the GAN is closer to real paintings on both pre-registered metrics (measured, both styles, intervals exclude zero). SDEdit changes the photo much more from strength 0.6 up, and to the eye it then looks more like the named painter (our reading, not tested; S1 and S2 favour the GAN at every strength).
+\item \textbf{Content.} The GAN keeps more of the photo than SDEdit at a comparable painting probability (S2): SDEdit gets near the GAN's S2 only at strengths 0.7 and 0.8, where it keeps far less (measured); SDEdit at high strength rewrites the scene (measured by C1, seen in the figures).
+\item \textbf{Coherence.} Only proxies and six pictures: at equal content the GAN is more uniform across the image (H1), and at strength 0.8 the two are tied for Van Gogh only (\sm{80}{vangogh}{H1-uniformity} against \gm{vangogh}{H1-uniformity}), and both methods have visible artefacts of different kinds (Section~\ref{sec:fail}). I cannot name a winner.
+\end{itemize}
+Cost on one A16 GPU: the GAN needs \val{gan.cost.vangogh.train-hours} hours of training (Van Gogh; \val{gan.cost.ukiyoe.train-hours} for Ukiyo-e) and then takes about \val{gan.cost.vangogh.ms-per-image}\,ms per image; SDEdit needs no training, takes about \val{sd.cost.seconds}\,s per image and offers one knob between photo and painting. If the scene must stay recognisable, the GAN is the better choice on this evidence; if the look matters more than the content, SDEdit may be. A second GAN training seed per style would be the next step.

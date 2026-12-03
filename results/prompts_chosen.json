@@ -1,0 +1,10 @@
+{
+  "vangogh": {
+    "prompt": "an oil painting of a landscape by Vincent van Gogh",
+    "negative": "photograph, photo, realistic, blurry, low quality, text, watermark"
+  },
+  "ukiyoe": {
+    "prompt": "a Japanese ukiyo-e landscape woodblock print",
+    "negative": "photograph, photo, realistic, blurry, low quality, text, watermark"
+  }
+}

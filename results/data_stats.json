@@ -1,0 +1,10 @@
+{
+  "photos_train": 6287,
+  "photos_test": 751,
+  "n_test_used": 64,
+  "n_val_used": 8,
+  "vangogh_train": 400,
+  "ukiyoe_train": 562,
+  "vangogh_test": 400,
+  "ukiyoe_test": 263
+}

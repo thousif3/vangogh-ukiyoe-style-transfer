@@ -1,0 +1,58 @@
+#@@ md
+## 7. Choosing the prompts, then running all the diffusion experiments
+
+**Choosing prompts without cheating.** If the prompt were tuned on the test photos the result would be biased towards the diffusion model. So the choice is made on 8 separate *validation* photos with a rule written in `PROTOCOL.md` in advance: for each style, generate with each of the two candidate prompts at strength 0.6, score the results, and take the prompt with the higher painting-probe probability (S2), provided its content score C1 is at least 0.5. After this cell the prompts are frozen.
+
+#@@ code
+val_photos = torch.stack([load_rgb(ROOT / "data" / "vangogh2photo" / "testB" / n) for n in VAL_NAMES])
+chosen, selection = {}, {}
+for style in CFG["styles"]:
+    selection[style] = []
+    for k, prompt in enumerate(sdm.PROMPT_CANDIDATES[style]):
+        outs = torch.stack([sdm.sdedit(SD, im, prompt, sdm.NEGATIVE, 0.6, 0, CFG["sd_steps"], CFG["sd_guidance"]) for im in val_photos])
+        sc = EV.score(style, outs, val_photos)
+        selection[style].append(dict(candidate=k, prompt=prompt, S2_probe=float(sc["S2_probe"].mean()), C1_content=float(sc["C1_content"].mean())))
+    ok = [c for c in selection[style] if c["C1_content"] >= 0.5] or selection[style]
+    best = max(ok, key=lambda c: c["S2_probe"])
+    chosen[style] = dict(prompt=best["prompt"], negative=sdm.NEGATIVE)
+    print(style, "->", best["prompt"], "| S2 =", round(best["S2_probe"], 3), "C1 =", round(best["C1_content"], 3))
+write_json(RES / "prompts_chosen.json", chosen); write_json(RES / "metrics" / "prompt_selection.json", selection)
+
+#@@ md
+Now the full experiment grid for the diffusion method. The sweep script (written above) is started as background processes on up to three idle GPUs, each taking every third job. The grid is: 2 styles x 6 strengths x 64 photos with seed 0, then seeds 1 and 2 on the first 16 photos (to see how much a different random noise matters), a control with a neutral prompt ("a landscape", no style words) to show how much comes from the style words, and a guidance sweep (3 and 12 instead of 7.5). Finished images are skipped, so the cell can be re-run after an interruption.
+
+#@@ code
+free_gpus = pick_idle_gpus(3, exclude=[NB_GPU] + list(gan_gpus))
+n_shards = max(1, len(free_gpus)) if not QUICK_RUN else 1
+print("idle GPUs for the diffusion sweep:", free_gpus, "-> shards:", n_shards)
+OUT = RES / "outputs"
+sweep_pids = {}
+for i in range(n_shards):
+    cmd = [sys.executable, "-m", "src.sdedit", "--cfg", str(RES / "config.json"), "--res-dir", str(RES),
+           "--out-dir", str(OUT / "sdedit"), "--shard", str(i), "--nshards", str(n_shards)]
+    done = RES / "runs" / f"sdedit_shard{i}.done"
+    sweep_pids[i], msg = launch_detached(cmd, free_gpus[i] if free_gpus else NB_GPU, ROOT / "logs" / f"sdedit_shard{i}_{TAG}.log",
+                                         RES / "runs" / f"sdedit_shard{i}.pid", done)
+    print("shard", i, msg)
+del SD; torch.cuda.empty_cache()                      # free the notebook's copy of the model while the shards run
+while any(p is not None and pid_alive(p) for p in sweep_pids.values()):
+    time.sleep(60)
+    n_done = sum(1 for _ in (OUT / "sdedit").rglob("*.png")) if (OUT / "sdedit").exists() else 0
+    print(f"{n_done} diffusion images written so far")
+assert all((RES / "runs" / f"sdedit_shard{i}.done").exists() for i in range(n_shards)), "a sweep shard did not finish; see logs/"
+total = sum(1 for _ in (OUT / "sdedit").rglob("*.png"))
+print("all shards finished;", total, "images")
+
+#@@ md
+Cost of the diffusion method. Every image's run time and peak GPU memory were logged by the sweep script. The table averages them per strength (the time grows with strength because more denoising steps are run). The GAN's inference cost is measured in the next section. This is the compute side of the comparison: the GAN costs hours of *training* once but is very fast afterwards, while the diffusion model needs no training but is slow for every image.
+
+#@@ code
+rows = []
+for f in sorted((RES / "runs").glob("sdedit_shard*.jsonl")):
+    rows += [json.loads(l) for l in open(f)]
+tm = pd.DataFrame(rows)
+sd_cost = tm.groupby("strength").agg(seconds_per_image=("seconds", "mean"), peak_mem_gb=("peak_mem_gb", "max"), n_images=("seconds", "size")).round(2)
+print(sd_cost.to_string())
+sd_cost.to_csv(RES / "metrics" / "sdedit_cost_by_strength.csv")
+write_json(RES / "metrics" / "sdedit_cost.json", dict(mean_seconds_per_image=float(tm.seconds.mean()), n_images=int(len(tm)),
+           peak_mem_gb=float(tm.peak_mem_gb.max()), steps=CFG["sd_steps"]))

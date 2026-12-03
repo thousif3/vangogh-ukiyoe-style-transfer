@@ -1,0 +1,29 @@
+#@@ md
+## 10. Summary of results and reproducibility record
+
+The last code cell collects the headline numbers from the result files into one `headline.json`, together with the settings, the software versions and the hardware. The report and the slides take every number from the result files this cell reads (the report through `scripts/make_report_numbers.py`), never from typing by hand.
+
+#@@ code
+import importlib.metadata as md
+def v(pkg):
+    try:
+        return md.version(pkg)
+    except Exception:
+        return "n/a"
+head = dict(
+    quick_run=QUICK_RUN, config=CFG,
+    software={p: v(p) for p in ("torch", "torchvision", "diffusers", "transformers", "numpy", "pandas", "matplotlib")},
+    hardware=dict(host=subprocess.run(["hostname"], capture_output=True, text=True).stdout.strip(),
+                  gpu=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"),
+    gan_cost=read_json(RES / "metrics" / "gan_cost.json"),
+    sdedit_cost=read_json(RES / "metrics" / "sdedit_cost.json"),
+    probe_validity=read_json(RES / "metrics" / "probe_validity.json"),
+    equal_content=read_json(RES / "metrics" / "equal_content.json"),
+    kid=read_json(RES / "metrics" / "kid.json"),
+    summary_rows=int(len(SUMMARY)),
+)
+write_json(RES / "headline.json", head)
+print(json.dumps({k: head[k] for k in ("software", "hardware", "gan_cost", "sdedit_cost", "probe_validity")}, indent=1))
+print("\nEqual-content comparison (SDEdit minus GAN; style S1 lower is better, S2 higher is better):")
+print(json.dumps(head["equal_content"], indent=1))
+print("\nNotebook finished; all result files are in", RES.name)

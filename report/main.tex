@@ -1,0 +1,24 @@
+\input{preamble.tex}
+% Shortcuts into the generated numbers (every value comes from results/ through scripts/make_report_numbers.py)
+\newcommand{\gm}[2]{\val{gan.final.#1.#2.mean}}                 % final GAN: style, metric
+\newcommand{\sm}[3]{\val{sdedit.s#1-seed0-g7.5.#2.#3.mean}}     % SDEdit seed 0, guidance 7.5: strength*100, style, metric
+\newcommand{\snap}[3]{\val{gan.step#1.#2.#3.mean}}              % GAN snapshot: step, style, metric
+\newcommand{\ctl}[3]{\val{ctrl.#1.#2.#3}}                       % control on the first 16 photos
+\title{\vspace{-1.5em}Style Transfer with a CycleGAN and with SDEdit:\\ Full Project Report\vspace{-0.5em}}
+\author{Thousifuddin Shaik\\[2pt]\small CSCI-B 657 Computer Vision, Final Project (Topic 1, basic level)}
+\date{November 2026}
+\begin{document}
+\maketitle
+\vspace{-1em}
+\begin{abstract}\small\noindent
+Landscape photographs are turned into two painting styles, Van Gogh and Ukiyo-e, by (A) a CycleGAN trained for this project and (B) SDEdit on Stable Diffusion 1.5, and the two are compared on style quality, content preservation, coherence and failure cases using the same \val{cfg.n-test} test photographs for both methods. At equal content, the GAN is closer to real paintings on both VGG-based style metrics. SDEdit changes the photo much more from strength 0.6 up and, to the eye, then looks more like the painter, but it keeps much less of the scene and rewrites parts of it; on both style metrics the GAN is ahead at every strength (narrowly for Ukiyo-e at strength 0.8, within seed noise). Every measured number in this report is generated from the project's result files; only settings such as learning rate and tolerances are typed in the text. The project was carried out with AI coding assistance under the author's direction (Section~\ref{sec:team}).
+\end{abstract}
+\input{sec_intro.tex}
+\input{sec_background.tex}
+\input{sec_data.tex}
+\input{sec_methods.tex}
+\input{sec_metrics.tex}
+\input{sec_results.tex}
+\input{sec_team.tex}
+\input{refs.tex}
+\end{document}

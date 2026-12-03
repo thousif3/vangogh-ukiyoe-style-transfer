@@ -1,0 +1,180 @@
+#@@ md
+# Style transfer: CycleGAN versus diffusion (SDEdit)
+
+**CSCI-B 657 Computer Vision, Final Project, Topic 1 (basic level).**
+
+**Question.** Turn landscape photographs into two painting styles (Van Gogh and Ukiyo-e). Do it with a GAN (CycleGAN, trained by me on example paintings) and with a diffusion model (SDEdit on Stable Diffusion 1.5, guided by a text prompt). Then compare the two on **style quality**, **content preservation** and **overall image coherence**.
+
+**What is special here.** The diffusion method has a knob called *strength*: how much noise is added to the photo before it is cleaned up again. Low strength keeps the photo, high strength paints more freely. So I do not compare the GAN with one arbitrary diffusion setting. I compare it with the whole trade-off curve, and also at equal content preservation (the rule is written in `PROTOCOL.md` before any result existed).
+
+**How to read this notebook.** Every code cell has a short plain-English note above it. Code I wrote myself for the key algorithms (the CycleGAN losses and training step, the SDEdit noising and denoising loop, the metrics) is in cells marked "my code". Library code is used only for plumbing: PyTorch layers, the Stable Diffusion U-Net, VAE and text encoder weights, the VGG-19 and CLIP weights, and image loading.
+
+**Run modes.** `QUICK_RUN=1` runs everything on tiny settings in minutes (this is only to check that all cells work). The full run takes many hours, because the GANs train for hours; training cells skip work that is already finished and resume from checkpoints, so *Restart and Run All* is safe.
+
+#@@ md
+## 1. Environment and cloud-GPU proof
+
+The next cell shows which machine this runs on and which GPUs are visible. All heavy computing happens on the university GPU server, never on a laptop. The cell also points the Hugging Face and PyTorch caches to folders inside this project so that nothing is written elsewhere.
+
+#@@ code
+import os, sys, subprocess, platform, time, json, random
+from pathlib import Path
+
+ROOT = Path.cwd()                                   # the project root: the folder holding this notebook
+os.environ["HF_HOME"] = str(ROOT / "cache" / "hf")       # model downloads stay inside the project
+os.environ["TORCH_HOME"] = str(ROOT / "cache" / "torch")
+os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"      # make GPU numbers match nvidia-smi
+sys.path.insert(0, str(ROOT))
+
+print("host:", subprocess.run(["hostname"], capture_output=True, text=True).stdout.strip())
+print("python:", sys.version.split()[0], "| platform:", platform.platform())
+smi = subprocess.run(["nvidia-smi", "--query-gpu=index,name,memory.used,memory.total,utilization.gpu",
+                      "--format=csv,noheader"], capture_output=True, text=True)
+lines = [l for l in smi.stdout.strip().splitlines() if l.strip()]
+print(f"{len(lines)} GPUs answer nvidia-smi; first 6:")
+print("\n".join(lines[:6]))
+
+#@@ md
+## 2. Configuration, seeds and shared helpers
+
+This cell sets every setting in one place: the `QUICK_RUN` switch, random seeds, image size, how many GAN steps to train, and which diffusion strengths to test. Keeping settings in one dictionary means the report can quote them exactly. The helpers below (my code) pick idle GPUs so that this job does not collide with other students' jobs on the shared server.
+
+#@@ code write=src/common.py
+"""Small helpers shared by the notebook and the background scripts (my code)."""
+import os, json, random, subprocess
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+IMG_EXT = {".jpg", ".jpeg", ".png"}
+
+
+def set_seed(seed):
+    """Fix all random number generators so that a run can be repeated."""
+    import torch
+    random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); torch.cuda.manual_seed_all(seed)
+
+
+def gpu_table():
+    """Ask nvidia-smi for memory in use and utilisation of every GPU that answers."""
+    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used,memory.total,utilization.gpu",
+                          "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout
+    rows = []
+    for line in out.strip().splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) == 4 and all(p.replace(".", "").isdigit() for p in parts):
+            rows.append(dict(index=int(parts[0]), used_mb=int(parts[1]), total_mb=int(parts[2]), util=int(parts[3])))
+    return rows
+
+
+def pick_idle_gpus(n, max_used_mb=1000, max_util=10, exclude=()):
+    """Return up to n GPU indices that look idle (little memory used, low utilisation)."""
+    idle = [r["index"] for r in gpu_table()
+            if r["used_mb"] <= max_used_mb and r["util"] <= max_util and r["index"] not in exclude]
+    return idle[:n]
+
+
+def list_images(folder):
+    return sorted(p for p in Path(folder).iterdir() if p.suffix.lower() in IMG_EXT)
+
+
+def write_json(path, obj):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    tmp = str(path) + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=2)
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def make_cfg(quick):
+    """Every setting of the project in one dictionary (quick=True shrinks all jobs to a few minutes)."""
+    return dict(
+        seed=0,
+        image_size=256,
+        n_test=4 if quick else 64,           # test photos (the same for both styles and both methods)
+        n_val=2 if quick else 8,             # validation photos, only for choosing prompts
+        styles=["vangogh", "ukiyoe"],
+        # CycleGAN (section 4)
+        gan_steps=60 if quick else 80000,
+        gan_snapshots=[20, 40, 60] if quick else [5000, 10000, 20000, 40000, 60000],
+        gan_save_every=20 if quick else 1000,
+        gan_lr=2e-4, gan_lambda_cycle=10.0, gan_lambda_identity=5.0, gan_blocks=6, gan_pool=50,
+        # SDEdit (section 5)
+        sd_repo="stable-diffusion-v1-5/stable-diffusion-v1-5",
+        sd_steps=10 if quick else 50,
+        sd_guidance=7.5,
+        strengths=[0.5, 0.8] if quick else [0.3, 0.4, 0.5, 0.6, 0.7, 0.8],
+        sd_seeds=[0] if quick else [0, 1, 2],
+        sd_seed_subset=2 if quick else 16,    # seeds 1 and 2 are run on the first 16 test photos only
+    )
+
+
+def pid_alive(pid):
+    """True if the process exists and is not a finished-but-unreaped child ("zombie")."""
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def launch_detached(cmd, gpu, log_path, pid_path, done_path=None):
+    """Start `cmd` as a background process on GPU `gpu` that survives a closed notebook or terminal.
+    Skips the launch if the job already finished (done_path exists) or is still running (pid file)."""
+    import sys
+    if done_path is not None and Path(done_path).exists():
+        return None, "finished earlier"
+    pid_path = Path(pid_path)
+    if pid_path.exists() and pid_alive(int(pid_path.read_text())):
+        return int(pid_path.read_text()), "already running"
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu), CUDA_DEVICE_ORDER="PCI_BUS_ID", PYTHONUNBUFFERED="1")
+    Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+    p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=open(log_path, "a"), stderr=subprocess.STDOUT, start_new_session=True)
+    pid_path.parent.mkdir(parents=True, exist_ok=True)
+    pid_path.write_text(str(p.pid))
+    return p.pid, f"started on GPU {gpu}"
+
+#@@ md
+Now the settings themselves. `QUICK_RUN` shrinks every job so the whole notebook can be tested in minutes. Results of a quick run go to separate folders (`results_quick/`, `checkpoints_quick/`) so they can never overwrite the real results.
+
+#@@ code
+from src.common import (set_seed, gpu_table, pick_idle_gpus, list_images, write_json, read_json,
+                        make_cfg, pid_alive, launch_detached)
+
+QUICK_RUN = os.environ.get("QUICK_RUN", "0") == "1"   # True: tiny settings, only to check that every cell runs
+CFG = make_cfg(QUICK_RUN)                             # all settings; see make_cfg in the cell above
+TAG = "quick" if QUICK_RUN else "full"
+RES = ROOT / ("results_quick" if QUICK_RUN else "results")        # all numbers and figures go here
+CKPT = ROOT / ("checkpoints_quick" if QUICK_RUN else "checkpoints")   # model checkpoints (large, not archived)
+for d in (RES, RES / "figures", RES / "runs", RES / "metrics", CKPT, ROOT / "logs"):
+    d.mkdir(parents=True, exist_ok=True)
+write_json(RES / "config.json", CFG)
+set_seed(CFG["seed"])
+print("QUICK_RUN =", QUICK_RUN, "| results go to", RES.name)
+print(json.dumps({k: CFG[k] for k in ("gan_steps", "strengths", "n_test")}))
+
+#@@ md
+The notebook itself also needs a GPU for the metrics and for viewing results. This cell picks one idle GPU for the notebook's own work (training and diffusion run in separate background processes on other GPUs, chosen later). It must run before PyTorch is imported, because `CUDA_VISIBLE_DEVICES` is read when PyTorch starts.
+
+#@@ code
+NB_GPU = (pick_idle_gpus(1) or [0])[0]
+os.environ["CUDA_VISIBLE_DEVICES"] = str(NB_GPU)
+import numpy as np
+import pandas as pd
+import torch
+print("notebook GPU:", NB_GPU, "| torch", torch.__version__, "| cuda available:", torch.cuda.is_available())
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+if DEVICE == "cuda":
+    print("device name:", torch.cuda.get_device_name(0), "| total memory GB:", round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1))
+with open(RES / "gpu_proof.txt", "w") as f:
+    f.write(subprocess.run(["hostname"], capture_output=True, text=True).stdout)
+    f.write(smi.stdout)

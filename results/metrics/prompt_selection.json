@@ -1,0 +1,30 @@
+{
+  "vangogh": [
+    {
+      "candidate": 0,
+      "prompt": "a landscape painting in the style of Vincent van Gogh, thick swirling brushstrokes, post-impressionism, oil on canvas",
+      "S2_probe": 0.6589567065238953,
+      "C1_content": 0.32733771204948425
+    },
+    {
+      "candidate": 1,
+      "prompt": "an oil painting of a landscape by Vincent van Gogh",
+      "S2_probe": 0.9548622369766235,
+      "C1_content": 0.3115231394767761
+    }
+  ],
+  "ukiyoe": [
+    {
+      "candidate": 0,
+      "prompt": "a ukiyo-e Japanese woodblock print of a landscape, flat colors, bold outlines, in the style of Hokusai and Hiroshige",
+      "S2_probe": 0.9430323839187622,
+      "C1_content": 0.28577637672424316
+    },
+    {
+      "candidate": 1,
+      "prompt": "a Japanese ukiyo-e landscape woodblock print",
+      "S2_probe": 0.9604027271270752,
+      "C1_content": 0.2872251868247986
+    }
+  ]
+}

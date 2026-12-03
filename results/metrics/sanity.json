@@ -1,0 +1,9 @@
+{
+  "identity: C1 and C2 equal 1": true,
+  "different photo scores lower content (C1)": true,
+  "noise raises H2 (high-frequency ratio)": true,
+  "vangogh: real paintings have lower Gram distance than photos": true,
+  "vangogh: real paintings have higher painting probability": true,
+  "ukiyoe: real paintings have lower Gram distance than photos": true,
+  "ukiyoe: real paintings have higher painting probability": true
+}

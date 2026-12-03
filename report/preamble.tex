@@ -1,0 +1,24 @@
+% Shared preamble: same look as the Project 3 report (article, 11 pt, booktabs tables, bold captions).
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{0.3em}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{0.9ex plus 0.3ex}{0.5ex}
+\setlength{\parindent}{0pt}
+\linespread{0.96}
+% \val{key}: a number written by scripts/make_report_numbers.py from a file in results/. Missing keys print ??.
+\input{generated/results_macros.tex}
+\newcommand{\val}[1]{\ifcsname val:#1\endcsname\csname val:#1\endcsname\else\textbf{??}\fi}
+\setlength{\textfloatsep}{6pt}\setlength{\floatsep}{6pt}\setlength{\intextsep}{6pt}

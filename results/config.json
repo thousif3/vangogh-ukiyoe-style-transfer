@@ -1,0 +1,41 @@
+{
+  "seed": 0,
+  "image_size": 256,
+  "n_test": 64,
+  "n_val": 8,
+  "styles": [
+    "vangogh",
+    "ukiyoe"
+  ],
+  "gan_steps": 80000,
+  "gan_snapshots": [
+    5000,
+    10000,
+    20000,
+    40000,
+    60000
+  ],
+  "gan_save_every": 1000,
+  "gan_lr": 0.0002,
+  "gan_lambda_cycle": 10.0,
+  "gan_lambda_identity": 5.0,
+  "gan_blocks": 6,
+  "gan_pool": 50,
+  "sd_repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "sd_steps": 50,
+  "sd_guidance": 7.5,
+  "strengths": [
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8
+  ],
+  "sd_seeds": [
+    0,
+    1,
+    2
+  ],
+  "sd_seed_subset": 16
+}

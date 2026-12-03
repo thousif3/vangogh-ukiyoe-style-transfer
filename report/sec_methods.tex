@@ -1,0 +1,22 @@
+\section{Methods}
+\textbf{CycleGAN} (implemented for this project). Two generators $G_{p\to a}$ (photo to painting) and $G_{a\to p}$ (painting to photo) and two PatchGAN discriminators $D_a,D_p$ are trained together. The generator is a ResNet with \val{cfg.gan.blocks} residual blocks (two stride-2 convolutions, residual blocks $y=x+f(x)$, two transposed convolutions, instance normalisation, $\tanh$ output); the discriminator scores every $70\times70$ patch. With photos $p$ and paintings $a$ the generator loss (adversarial term in the least-squares form~\cite{mao2017lsgan}) is
+\begin{equation}
+\begin{split}
+\mathcal{L}_G={}&\underbrace{\sum_{x}\big(D_x(\hat x)-1\big)^2}_{\text{adversarial (least squares)}}
++\lambda_{\mathrm{cyc}}\underbrace{\big(\lVert G_{a\to p}(G_{p\to a}(p))-p\rVert_1+\lVert G_{p\to a}(G_{a\to p}(a))-a\rVert_1\big)}_{\text{cycle consistency}}\\
+&+\lambda_{\mathrm{idt}}\underbrace{\big(\lVert G_{p\to a}(a)-a\rVert_1+\lVert G_{a\to p}(p)-p\rVert_1\big)}_{\text{identity}},
+\end{split}
+\end{equation}
+with $\lambda_{\mathrm{cyc}}=\val{cfg.gan.lambda.cycle}$ and $\lambda_{\mathrm{idt}}=\val{cfg.gan.lambda.identity}$, and each discriminator minimises $\tfrac12\big[(D(\text{real})-1)^2+D(\text{fake})^2\big]$ on real images and on fakes drawn from a pool of the last 50 generated images. Training uses Adam (learning rate $2\cdot10^{-4}$, $\beta_1=0.5$), batch size 1, a constant rate for the first half and a linear decay in the second half, bf16 mixed precision, and \val{cfg.gan-steps} steps per style; snapshots at \val{cfg.gan.snapshots} steps are evaluated too.
+
+\textbf{SDEdit on Stable Diffusion 1.5} (a loop implemented for this project around pretrained components). The photo is upsampled to $512\times512$ and encoded by the VAE to a latent $z_0$. With the cumulative signal level $\bar\alpha_t$ of the model's noise schedule, the photo is covered with noise in one jump,
+\begin{equation}
+z_{t_s}=\sqrt{\bar\alpha_{t_s}}\,z_0+\sqrt{1-\bar\alpha_{t_s}}\,\epsilon,\qquad \epsilon\sim\mathcal N(0,I),
+\end{equation}
+where $t_s$ is the noise level reached after skipping the first $(1-s)$ of the $\val{cfg.sd-steps}$ DDIM steps. Then $\lfloor s\cdot\val{cfg.sd-steps}\rfloor$ denoising steps are run. Each step asks the U-Net for its noise estimate under the style prompt and under the negative prompt and combines them with classifier-free guidance~\cite{ho2022cfg}, $\hat\epsilon=\hat\epsilon_{\mathrm{neg}}+w(\hat\epsilon_{\mathrm{text}}-\hat\epsilon_{\mathrm{neg}})$ with $w=\val{cfg.guidance}$, and moves to the next noise level $t'$ by the deterministic DDIM update~\cite{song2021ddim}:
+\begin{equation}
+\hat z_0=\frac{z_t-\sqrt{1-\bar\alpha_t}\,\hat\epsilon}{\sqrt{\bar\alpha_t}},\qquad z_{t'}=\sqrt{\bar\alpha_{t'}}\,\hat z_0+\sqrt{1-\bar\alpha_{t'}}\,\hat\epsilon .
+\end{equation}
+The final latent is decoded and resized to $256\times256$. Strengths $\val{cfg.strengths}$ are used. The SDEdit idea is from~\cite{meng2022sdedit}, the model from~\cite{rombach2022ldm}.
+
+\textbf{What was implemented versus reused.} Written for this project (with AI coding assistance under the author's direction; Section~\ref{sec:team}): the CycleGAN generator and discriminator wiring, losses, image pool and training loop; the noise schedule, timesteps, noising formula, DDIM step, guidance and the SDEdit loop; all metrics, the painting probe, the equal-content comparison and the bootstrap. Reused library code, for plumbing only: PyTorch layers and optimisers; the pretrained Stable Diffusion U-Net, VAE and text encoder (\texttt{diffusers}, \texttt{transformers}); VGG-19 and CLIP weights; image loading.

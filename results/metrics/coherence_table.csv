@@ -1,0 +1,13 @@
+style,group,H1_uniformity,H2_hf,n
+vangogh,real paintings,0.5614,0.1236,200
+vangogh,real photos,0.853,0.0653,200
+vangogh,GAN final,0.6113,0.048,64
+vangogh,SDEdit 0.3,0.8,0.0241,64
+vangogh,SDEdit 0.5,0.7419,0.0215,64
+vangogh,SDEdit 0.7,0.6598,0.0218,64
+ukiyoe,real paintings,0.6355,0.0902,200
+ukiyoe,real photos,0.853,0.0653,200
+ukiyoe,GAN final,0.6626,0.0526,64
+ukiyoe,SDEdit 0.3,0.8125,0.0249,64
+ukiyoe,SDEdit 0.5,0.785,0.0269,64
+ukiyoe,SDEdit 0.7,0.7271,0.0314,64

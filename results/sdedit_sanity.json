@@ -1,0 +1,14 @@
+{
+  "psnr_roundtrip_db": 30.356178202166376,
+  "one_run_seconds": 7.315887212753296,
+  "peak_mem_gb": 2.823475712,
+  "steps": 50,
+  "checks": {
+    "schedule starts near 1 (a_0 > 0.99)": true,
+    "schedule ends near 0 (a_999 < 0.01)": true,
+    "schedule decreases with t": true,
+    "noised zero picture has std sqrt(1 - a_500)": true,
+    "50-step timesteps are 981 ... 1": true,
+    "strength 0 returns the VAE round trip (PSNR > 18 dB)": true
+  }
+}
