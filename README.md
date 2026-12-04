@@ -30,10 +30,14 @@ When both methods keep the same amount of the original scene, the CycleGAN is cl
 | `report/` | The report (`report.pdf`) and its LaTeX source |
 | `slides/` | The presentation, with speaker notes |
 | `results/` | Metrics, figures, settings, versions and training loss logs |
+| `results/outputs/` | The 2,048 generated images (CycleGAN snapshots and final; SDEdit strength, seed and guidance sweeps) |
+| `results/runs/`, `logs/` | Per-image SDEdit timing records, and setup, training and run logs |
 | `weights/` | The two final CycleGAN generators |
 | `study/` | Plain-language walkthroughs and question-and-answer notes |
 | `PROTOCOL.md` | The evaluation rules, written before any result existed |
 | `GOAL.md`, `PLAN.md`, `DECISIONS.md`, `PROGRESS.md`, `QA_REPORT.md`, `ENV_REPORT.md`, `AGENTS.md`, `reviews/` | How the work was organised and checked |
+
+Generated images are named after their input photo. The photo names contain `:`, which Windows does not allow, so the files here use `-` instead (`2014-08-01 22-38-22.png` is photo `2014-08-01 22:38:22`).
 
 ## Run it
 

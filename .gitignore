@@ -8,6 +8,7 @@ checkpoints*/
 *.zip
 *.aux
 *.log
+!logs/*.log
 *.out
 .ipynb_checkpoints/
 ~$*

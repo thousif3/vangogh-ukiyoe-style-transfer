@@ -1,0 +1,9 @@
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 1394.92it/s]
+/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1061: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+Loading weights:   0%|          | 0/196 [00:00<?, ?it/s]Loading weights: 100%|██████████| 196/196 [00:00<00:00, 8250.37it/s]
+loaded 6 s; mem GB 2.17
+strength 0.0: 0.8s  mse_vs_input 0.0081  peak GB 2.82
+strength 0.5: 6.3s  mse_vs_input 0.0364  peak GB 2.82
+strength 0.8: 9.7s  mse_vs_input 0.0700  peak GB 2.82
+SMOKE_OK

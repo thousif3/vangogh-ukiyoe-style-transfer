@@ -1,0 +1,9 @@
+/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1061: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+/home/students/<hub-user>/final/final_project/src/cyclegan.py:178: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  acc[k] += float(v)
+step 100/300 G=12.653 cyc=0.739 D=1.656 387 ms/step
+step 200/300 G=9.400 cyc=0.590 D=0.589 333 ms/step
+step 300/300 G=8.728 cyc=0.548 D=0.495 316 ms/step
+done

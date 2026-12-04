@@ -1,0 +1,47 @@
+Sun Nov 22 02:44:05 PM EST 2026
+ml.luddy.indianapolis.iu.edu
+Unable to determine the device handle for GPU24: 0000:C7:00.0: Unknown Error
+Unable to determine the device handle for GPU25: 0000:C8:00.0: Unknown Error
+Unable to determine the device handle for GPU26: 0000:C9:00.0: Unknown Error
+Unable to determine the device handle for GPU27: 0000:CA:00.0: Unknown Error
+Unable to determine the device handle for GPU28: 0000:CF:00.0: Unknown Error
+Unable to determine the device handle for GPU29: 0000:D0:00.0: Unknown Error
+Unable to determine the device handle for GPU30: 0000:D1:00.0: Unknown Error
+Unable to determine the device handle for GPU31: 0000:D2:00.0: Unknown Error
+index, name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+0, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+1, NVIDIA A16, 11732 MiB, 15356 MiB, 100 %
+2, NVIDIA A16, 2102 MiB, 15356 MiB, 100 %
+3, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+4, NVIDIA A16, 3634 MiB, 15356 MiB, 100 %
+5, NVIDIA A16, 3634 MiB, 15356 MiB, 100 %
+6, NVIDIA A16, 3636 MiB, 15356 MiB, 100 %
+7, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+8, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+9, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+10, NVIDIA A16, 3634 MiB, 15356 MiB, 100 %
+11, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+12, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+13, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+14, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+15, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+16, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+17, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+18, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+19, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+20, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+21, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+22, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+23, NVIDIA A16, 0 MiB, 15356 MiB, 0 %
+Sun Nov 22 14:44:06 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A16                     On  |   00000000:08:00.0 Off |                    0 |
+|  0%   29C    P8             15W /   62W |       0MiB /  15356MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+

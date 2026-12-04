@@ -1,0 +1,4 @@
+/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1061: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+step 60/60 G=14.123 cyc=0.796 D=2.251 503 ms/step
+done

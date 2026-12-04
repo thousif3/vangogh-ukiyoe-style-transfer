@@ -1,0 +1,24 @@
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 615.62it/s]
+/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1061: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+Loading weights:   0%|          | 0/196 [00:00<?, ?it/s]Loading weights: 100%|██████████| 196/196 [00:00<00:00, 4391.33it/s]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/students/<hub-user>/final/final_project/src/sdedit.py", line 144, in <module>
+    run_sweep(json.load(open(a.cfg)), a.res_dir, a.out_dir, a.shard, a.nshards)
+  File "/home/students/<hub-user>/final/final_project/src/sdedit.py", line 128, in run_sweep
+    photo = load_rgb(ROOT / "data" / PHOTO_DIR / "testB" / nm)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/students/<hub-user>/final/final_project/src/data.py", line 32, in load_rgb
+    img = Image.open(path).convert("RGB")
+          ^^^^^^^^^^^^^^^^
+  File "/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/PIL/Image.py", line 3654, in open
+    fp = builtins.open(filename, "rb")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/students/<hub-user>/final/final_project/data/vangogh2photo/testB/2014-12-08'
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 453.03it/s]
+/home/students/<hub-user>/final/final_project/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:1061: UserWarning: Can't initialize NVML
+  raw_cnt = _raw_device_count_nvml()
+Loading weights:   0%|          | 0/196 [00:00<?, ?it/s]Loading weights: 100%|██████████| 196/196 [00:00<00:00, 3788.84it/s]
+sweep shard done 0
